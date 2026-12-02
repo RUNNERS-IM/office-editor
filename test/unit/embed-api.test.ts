@@ -107,6 +107,32 @@ describe('embed-api', () => {
     expect(store.getDocmentObj()).toBe(original);
   });
 
+  it('forwards each document content-ready event to the configured parent origin', async () => {
+    window.history.replaceState(null, '', '/editor?embed=1&embedOrigin=https%3A%2F%2Fparent.example.com');
+    const { initEmbedApi } = await import('../../lib/embed-api');
+    initEmbedApi();
+    await dispatchMessage({
+      id: 'constructed-not-ready',
+      type: 'document:open-file',
+      payload: { file: new File(['content'], 'Report.xlsx') },
+    });
+    expectMessagePosted(postMessageSpy, 'document:opened', 'constructed-not-ready');
+    expect(postedMessages(postMessageSpy).filter((message) => message.type === 'document:content-ready')).toEqual([]);
+
+    for (const kind of ['excel', 'excel', 'ppt']) {
+      window.dispatchEvent(new CustomEvent('document:content-ready', { detail: { kind } }));
+    }
+    const readyMessages = postMessageSpy.mock.calls.filter(
+      ([message]) => (message as PostedMessage).type === 'document:content-ready',
+    );
+    expect(readyMessages).toEqual(
+      ['excel', 'excel', 'ppt'].map((kind) => [
+        { id: undefined, type: 'document:content-ready', payload: { kind } },
+        'https://parent.example.com',
+      ]),
+    );
+  });
+
   it('publishes embedded metadata after a successful mount', async () => {
     const store = await import('@ranuts/shared/store');
     store.setDocmentObj({ fileName: 'Original.docx', file: new File(['original'], 'Original.docx') });

@@ -307,6 +307,13 @@ export function initEmbedApi(): void {
   window.addEventListener('message', (event) => {
     void handleMessage(event);
   });
+  window.addEventListener('document:content-ready', (event) => {
+    if (!(event instanceof CustomEvent)) return;
+    const kind = event.detail?.kind;
+    if (kind === 'word' || kind === 'excel' || kind === 'ppt') {
+      postToParent('document:content-ready', { kind });
+    }
+  });
 
   // RUNNERS: the editor bundle awaits its locale table at module top level, so the page can finish
   // loading before this line runs and a plain 'load' listener never fires. Announce right away then.

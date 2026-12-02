@@ -9,6 +9,7 @@ import { applyNewDocumentLanguageInFrames } from './onlyoffice/new-document-lang
 import { markEditorFrameReady, watchEditorFrame } from './onlyoffice/frame-watchdog';
 import {
   describeOpenFailure,
+  getDocumentLifetimeSignal,
   getDocumentOpenError,
   getLastFrameError,
   isDocumentContentReady,
@@ -135,6 +136,7 @@ function createPersonalEditorInstance(config: {
     currentDocumentBlobUrl = null;
   }
   resetOpenState();
+  const lifetime = getDocumentLifetimeSignal();
 
   let url: string | undefined;
   if (binData instanceof ArrayBuffer && binData.byteLength > 0) {
@@ -251,8 +253,11 @@ function createPersonalEditorInstance(config: {
         window.setTimeout(() => window.clearInterval(timer), 15_000);
       },
       onDocumentReady: () => {
+        if (lifetime.aborted || getDocumentOpenError() || isDocumentContentReady()) return;
         markDocumentContentReady();
-        window.dispatchEvent(new Event('document:content-ready'));
+        const type = DOCUMENT_TYPE_MAP[normalizedType];
+        const kind = type === 'cell' ? 'excel' : type === 'slide' ? 'ppt' : type;
+        window.dispatchEvent(new CustomEvent('document:content-ready', { detail: { kind } }));
         // The open succeeded, so the retry budget is spent and the bytes kept
         // for it are dead weight -- the editor holds the document itself, and
         // the blob it was mounted from is a second copy already. Keeping a
