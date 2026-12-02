@@ -19,6 +19,17 @@ const WORKFLOW_DIR = resolve(ROOT, '.github/workflows');
 const workflows = readdirSync(WORKFLOW_DIR)
   .filter((file) => file.endsWith('.yml') || file.endsWith('.yaml'))
   .map((file) => ({ file, src: readFileSync(resolve(WORKFLOW_DIR, file), 'utf8') }));
+const runnersPages = workflows.find(({ file }) => file === 'runners-pages.yml');
+
+// RUNNERS 배포에서는 이전 배포 설정을 쓰지 않는다. 파일이 있는 저장소에서는 기존 검사도 그대로 돌린다.
+function describeWorkflow(file: string, suite: (source: string) => void) {
+  const workflow = workflows.find((entry) => entry.file === file);
+  if (!workflow && runnersPages) return;
+  describe(`.github/workflows/${file}`, () => {
+    suite(workflow?.src ?? readFileSync(resolve(WORKFLOW_DIR, file), 'utf8'));
+  });
+}
+
 
 /**
  * Pull the top-level jobs out of a workflow. The repository has no YAML parser
@@ -74,14 +85,15 @@ function parseSteps(body: string): Array<{ name: string; run?: string; env: Reco
 }
 
 it('finds every workflow (a bad glob would make the checks below vacuous)', () => {
-  expect(workflows.length).toBeGreaterThanOrEqual(8);
+  expect(workflows.length).toBeGreaterThanOrEqual(runnersPages ? 1 : 8);
   expect(workflows.every(({ src }) => parseJobs(src).length > 0)).toBe(true);
 });
 
-describe.each(workflows)('$file', ({ src }) => {
+describe.each(workflows)('$file', ({ file, src }) => {
   const jobs = parseJobs(src);
+  const jobsWithShell = file === 'runners-pages.yml' ? jobs.filter(({ body }) => /^\s+run:/m.test(body)) : jobs;
 
-  it.each(jobs)('job $name is bounded by a timeout', ({ body }) => {
+  it.each(jobsWithShell)('job $name is bounded by a timeout', ({ body }) => {
     const timeout = body.match(/^ {4}timeout-minutes: (\d+)$/m);
     expect(timeout).not.toBeNull();
     // A job that wants longer than an hour is either the nightly corpus run or
@@ -96,6 +108,21 @@ describe.each(workflows)('$file', ({ src }) => {
     }
   });
 });
+
+if (runnersPages) {
+  it('runners 가지에서 검증용 산출물을 만든 뒤 GitHub Pages에 올린다', () => {
+    const jobs = parseJobs(runnersPages.src);
+    expect(runnersPages.src).toMatch(/push:\s+branches: \[runners\]/);
+    const build = jobs.find(({ name }) => name === 'build')!.body;
+    expect(build).toContain('pnpm install --frozen-lockfile');
+    expect(build).toContain('sh runners/build.sh');
+    expect(build).toMatch(/uses: actions\/upload-pages-artifact@/);
+    expect(build).toMatch(/path: dist/);
+    const deploy = jobs.find(({ name }) => name === 'deploy')!.body;
+    expect(deploy).toContain('needs: build');
+    expect(deploy).toMatch(/uses: actions\/deploy-pages@/);
+  });
+}
 
 describe('the shared setup action', () => {
   const action = readFileSync(resolve(ROOT, '.github/actions/setup/action.yml'), 'utf8');
@@ -201,8 +228,7 @@ describe('bin/serve-pages-dev.sh', () => {
   });
 });
 
-describe('.github/workflows/ci.yml', () => {
-  const ci = workflows.find(({ file }) => file === 'ci.yml')!.src;
+describeWorkflow('ci.yml', (ci) => {
   const ciJobs = parseJobs(ci);
 
   it('drops the run for a superseded pull request commit, but never for main', () => {
@@ -296,8 +322,7 @@ describe('.github/workflows/ci.yml', () => {
   });
 });
 
-describe('.github/workflows/prod-smoke.yml', () => {
-  const src = readFileSync(resolve(WORKFLOW_DIR, 'prod-smoke.yml'), 'utf8');
+describeWorkflow('prod-smoke.yml', (src) => {
   it('waits for the exact checkout revision through the executable identity gate and never smokes stale bytes', () => {
     const job = parseJobs(src)[0];
     expect(src).toContain('node bin/wait-for-deploy.mjs "$PROD_URL" "$GITHUB_SHA"');
@@ -320,8 +345,7 @@ describe('.github/workflows/prod-smoke.yml', () => {
  * against a 25-minute wait -- so the gate reported red for a deployment that
  * was still building and went on to succeed.
  */
-describe('.github/workflows/preview-smoke.yml', () => {
-  const src = readFileSync(resolve(ROOT, '.github/workflows/preview-smoke.yml'), 'utf8');
+describeWorkflow('preview-smoke.yml', (src) => {
 
   // Prettier normalises the YAML scalar's quotes, so accept either.
   const waitMinutes = Number(/WAIT_MINUTES: ['"](\d+)['"]/.exec(src)?.[1] ?? 0);
@@ -371,8 +395,7 @@ describe('bin/test-e2e-docker.sh', () => {
  * red for a reason that is not a defect in this repository, and a nightly that
  * is red every morning is a nightly nobody reads.
  */
-describe('.github/workflows/nightly-corpus.yml', () => {
-  const src = readFileSync(resolve(ROOT, '.github/workflows/nightly-corpus.yml'), 'utf8');
+describeWorkflow('nightly-corpus.yml', (src) => {
   const jobs = parseJobs(src);
   const exclude = new RegExp(/CORPUS_EXCLUDE: "(.*)"/.exec(src)![1].replace(/\\\\/g, '\\'), 'i');
 

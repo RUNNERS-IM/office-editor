@@ -115,7 +115,8 @@ it('installs native export runtime before the editor is used offline', async () 
   const runtime = cached('document-editor-runtime-');
   const core = cached('document-editor-core-');
   expect(runtime.has('/sdkjs/common/wasm/x2t/x2t.js')).toBe(true);
-  expect(runtime.has('/sdkjs/common/wasm/x2t/x2t.wasm.br')).toBe(true);
+  expect(runtime.has('/sdkjs/common/wasm/x2t/x2t.wasm')).toBe(true);
+  expect(runtime.has('/sdkjs/common/wasm/x2t/x2t.wasm.br')).toBe(false);
   expect(runtime.has('/sdkjs/common/wasm/x2t/x2t.worker.js')).toBe(true);
   // Not vendor assets: activation prunes them from the runtime cache, so their
   // offline copies belong to this build's core.
