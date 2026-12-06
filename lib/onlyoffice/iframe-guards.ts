@@ -17,6 +17,7 @@ import { installAboutSourceNotice } from './guards/about-source';
 import { installBadImageUrlGuard } from './guards/bad-image-url';
 import { installX2tWorkerProxy } from './guards/x2t-worker';
 import { installAssistantFocusGuard } from './guards/assistant-focus';
+import { installFontOrderGuard } from './guards/font-order';
 
 /**
  * Same-origin preparation of the editor iframe, applied from onAppReady and
@@ -60,6 +61,7 @@ export function prepareEditorIframe(): boolean {
       installSingleUnloadPrompt(win);
       installUnloadPagehide(win);
       installHintFallbackGuard(win);
+      installFontOrderGuard(win);
       installBadImageUrlGuard(win);
       const x2tWorkerProxied = installX2tWorkerProxy(win);
       // Save tracking wraps the final converter, including the worker proxy.
