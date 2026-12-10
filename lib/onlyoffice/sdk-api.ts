@@ -27,6 +27,8 @@ export type SdkEditorApi = {
   /** Spreadsheet editor: whether a cell is being typed into, and leaving it (cancel = false keeps the text). */
   asc_getCellEditMode?: () => boolean;
   asc_closeCellEditor?: (cancel?: boolean) => boolean;
+  /** Sets the document's title and refreshes the editor header (fires asc_onMeta). */
+  asc_setDocumentName?: (title: string) => void;
 };
 
 /**

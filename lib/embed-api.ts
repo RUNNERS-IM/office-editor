@@ -6,7 +6,7 @@ import { handleDocumentOperation, loadEditorApi } from './converter';
 import { openDocumentFromUrl } from './document';
 import { getReadonlyMode, requestSaveDocument, setReadonlyMode } from './onlyoffice-editor';
 import { captureSavePoint, commitSavePoint } from './onlyoffice/save-point';
-import { commitPendingCellEdit, hasPendingCellEdit } from './onlyoffice/sdk-api';
+import { commitPendingCellEdit, getSdkEditorApi, hasPendingCellEdit } from './onlyoffice/sdk-api';
 import { hasUnsavedChanges, markDocumentSaved, onUnsavedChangesChange } from './unsaved-guard';
 
 type EmbedMessageType =
@@ -18,6 +18,7 @@ type EmbedMessageType =
   | 'document:save'
   | 'document:get-state'
   | 'document:new'
+  | 'document:rename'
   | 'document:set-theme';
 
 type EmbedMessage = {
@@ -246,6 +247,18 @@ async function handleMessage(event: MessageEvent): Promise<void> {
         const { onCreateNew } = await import('./document');
         await onCreateNew(`.${ext}`, { fileName: payload.fileName ? String(payload.fileName) : undefined });
         postToParent('document:opened', { readonly: getReadonlyMode() }, message.id);
+        break;
+      }
+
+      case 'document:rename': {
+        // RUNNERS: the host saved under a new name ("save as"). Show that name in the editor's
+        // header and keep it as the open document's name, so the next bare save uses its format.
+        const fileName = String(payload.fileName || '').trim();
+        if (!fileName) throw new Error('document:rename requires fileName');
+        const current = getDocmentObj();
+        if (current) setDocmentObj({ ...current, fileName });
+        getSdkEditorApi()?.asc_setDocumentName?.(fileName);
+        postToParent('document:renamed', { fileName }, message.id);
         break;
       }
 

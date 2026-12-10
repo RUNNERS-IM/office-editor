@@ -283,6 +283,37 @@ describe('embed-api', () => {
       });
     });
 
+    it('renames the open document on document:rename and shows the name in the editor header', async () => {
+      window.history.pushState({}, '', '/?embed=1');
+      const setName = vi.fn();
+      vi.doMock('../../lib/onlyoffice/sdk-api', () => ({
+        commitPendingCellEdit: vi.fn(),
+        hasPendingCellEdit: vi.fn().mockReturnValue(false),
+        getSdkEditorApi: () => ({ asc_setDocumentName: setName }),
+      }));
+      const { setDocmentObj, getDocmentObj } = await import('@ranuts/shared/store');
+      setDocmentObj({ fileName: '회의록.docx' });
+      const { initEmbedApi } = await import('../../lib/embed-api');
+      initEmbedApi();
+
+      await dispatchMessage({ type: 'document:rename', id: 'rename-1', payload: { fileName: 'word.docx' } });
+
+      expect(getDocmentObj().fileName).toBe('word.docx');
+      expect(setName).toHaveBeenCalledWith('word.docx');
+      expectMessagePosted(postMessageSpy, 'document:renamed', 'rename-1', { fileName: 'word.docx' });
+      vi.doUnmock('../../lib/onlyoffice/sdk-api');
+    });
+
+    it('answers document:rename without a name with document:error', async () => {
+      window.history.pushState({}, '', '/?embed=1');
+      const { initEmbedApi } = await import('../../lib/embed-api');
+      initEmbedApi();
+
+      await dispatchMessage({ type: 'document:rename', id: 'rename-empty', payload: {} });
+
+      expectMessagePosted(postMessageSpy, 'document:error', 'rename-empty');
+    });
+
     it('reports the unsaved-changes flag in document:state', async () => {
       window.history.pushState({}, '', '/?embed=1');
       const { initEmbedApi } = await import('../../lib/embed-api');
