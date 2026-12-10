@@ -73,7 +73,15 @@ const TRIM: Record<EditorKind, { tabs: string[]; slots: string[] }> = {
   },
   slide: {
     tabs: ['animate'],
-    slots: ['btn-insertequation', 'btn-insaudio', 'btn-insvideo', 'btn-shapes-merge', 'btn-guides', 'btn-gridlines', 'btn-slide-master'],
+    slots: [
+      'btn-insertequation',
+      'btn-insaudio',
+      'btn-insvideo',
+      'btn-shapes-merge',
+      'btn-guides',
+      'btn-gridlines',
+      'btn-slide-master',
+    ],
   },
 };
 

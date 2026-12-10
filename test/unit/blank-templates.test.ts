@@ -34,14 +34,22 @@ describe('loadBlankTemplate', () => {
     vi.stubGlobal('fetch', fetchMock);
     const bytes = await loadBlankTemplate('docx');
     expect(bytes?.byteLength).toBe(3);
-    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe('https://office.example/runners/templates/blank-ko.docx');
+    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe(
+      'https://office.example/runners/templates/blank-ko.docx',
+    );
   });
 
   it('falls back to the SDK blank when the template cannot be fetched', async () => {
     vi.stubGlobal('location', { href: 'https://office.example/editor' });
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 404 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', { status: 404 })),
+    );
     expect(await loadBlankTemplate('docx')).toBeUndefined();
-    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('offline'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('offline'))),
+    );
     expect(await loadBlankTemplate('docx')).toBeUndefined();
   });
 });

@@ -32,7 +32,9 @@ import { getOnlyOfficeLang } from '@ranuts/shared/i18n';
 /** Served path of the blank template for `ext` in `locale`, or null to keep the SDK blank. */
 export function blankTemplatePath(ext: string, locale: string): string | null {
   const type = String(ext).replace(/^\./, '').toLowerCase();
-  const primary = String(locale || '').split(/[-_]/)[0].toLowerCase();
+  const primary = String(locale || '')
+    .split(/[-_]/)[0]
+    .toLowerCase();
   if (type === 'xlsx') return primary === 'ko' ? '/runners/templates/blank-ko.xlsx' : null;
   if (type !== 'docx' && type !== 'pptx') return null;
   if (primary === 'zh') return null;
