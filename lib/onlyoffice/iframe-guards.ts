@@ -18,6 +18,7 @@ import { installBadImageUrlGuard } from './guards/bad-image-url';
 import { installX2tWorkerProxy } from './guards/x2t-worker';
 import { installAssistantFocusGuard } from './guards/assistant-focus';
 import { installFontOrderGuard } from './guards/font-order';
+import { injectToolbarTrimCss } from './guards/toolbar-trim';
 
 /**
  * Same-origin preparation of the editor iframe, applied from onAppReady and
@@ -47,6 +48,7 @@ export function prepareEditorIframe(): boolean {
 
       installOpenFailureGuard(win);
       injectLocalChromeCss(doc);
+      injectToolbarTrimCss(doc);
       const assistantFocusGuarded = installAssistantFocusGuard(win);
 
       const sharedWorkerShadowed = shadowSharedWorker(win);

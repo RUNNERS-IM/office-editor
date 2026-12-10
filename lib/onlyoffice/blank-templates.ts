@@ -10,12 +10,19 @@
  * same SDK files with only the theme fonts, default size, text language and
  * margins changed (see runners/README.md):
  *
- *   blank-ko.docx        Malgun Gothic 10 pt, ko-KR, Word (Korean) margins
+ *   blank-ko.docx        NanumGothic (나눔고딕) 10 pt, ko-KR, Word (Korean) margins
  *   blank-default.docx   Calibri 11 pt, en-US, 2.54 cm margins
- *   blank-ko.pptx        Calibri Light / Calibri, Malgun Gothic for Korean, ko-KR
+ *   blank-ko.pptx        NanumGothic for every script, ko-KR
  *   blank-default.pptx   Calibri Light / Calibri, en-US
+ *   blank-ko.xlsx        NanumGothic 11 pt
  *
- * Spreadsheets are left alone: the SDK blank workbook already uses Calibri 11.
+ * Korean templates use NanumGothic, not Malgun Gothic: Malgun Gothic is a
+ * Microsoft font this build cannot ship, so the editor drew a substitute while
+ * the font box said Malgun Gothic, and NanumGothic is the Korean font most
+ * receivers already have (runners-wiki 2026-12-10, choice 3A). The theme names
+ * it by its Korean family name, which is how the editor's font list knows it.
+ *
+ * Other languages keep the SDK blank workbook, which already uses Calibri 11.
  *
  * Chinese visitors keep the SDK blank, which already matches them. Any fetch
  * failure (offline before the file was cached, say) also falls back to it.
@@ -25,8 +32,9 @@ import { getOnlyOfficeLang } from '@ranuts/shared/i18n';
 /** Served path of the blank template for `ext` in `locale`, or null to keep the SDK blank. */
 export function blankTemplatePath(ext: string, locale: string): string | null {
   const type = String(ext).replace(/^\./, '').toLowerCase();
-  if (type !== 'docx' && type !== 'pptx') return null;
   const primary = String(locale || '').split(/[-_]/)[0].toLowerCase();
+  if (type === 'xlsx') return primary === 'ko' ? '/runners/templates/blank-ko.xlsx' : null;
+  if (type !== 'docx' && type !== 'pptx') return null;
   if (primary === 'zh') return null;
   return `/runners/templates/blank-${primary === 'ko' ? 'ko' : 'default'}.${type}`;
 }

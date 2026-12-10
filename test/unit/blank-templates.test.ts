@@ -12,6 +12,7 @@ describe('blankTemplatePath', () => {
     expect(blankTemplatePath('docx', 'pt-PT')).toBe('/runners/templates/blank-default.docx');
     expect(blankTemplatePath('pptx', 'ko')).toBe('/runners/templates/blank-ko.pptx');
     expect(blankTemplatePath('.PPTX', 'ja')).toBe('/runners/templates/blank-default.pptx');
+    expect(blankTemplatePath('xlsx', 'ko-KR')).toBe('/runners/templates/blank-ko.xlsx');
   });
 
   it('keeps the SDK blank for Chinese visitors and for other formats', () => {
@@ -19,6 +20,8 @@ describe('blankTemplatePath', () => {
     expect(blankTemplatePath('docx', 'zh-TW')).toBeNull();
     expect(blankTemplatePath('pptx', 'zh-CN')).toBeNull();
     expect(blankTemplatePath('xlsx', 'en')).toBeNull();
+    expect(blankTemplatePath('xlsx', 'zh-CN')).toBeNull();
+    expect(blankTemplatePath('csv', 'ko')).toBeNull();
   });
 });
 
@@ -65,30 +68,30 @@ describe('shipped templates', () => {
   const read = (name: string) => unzip(readFileSync(`public/runners/templates/${name}`));
 
   it('carry no Chinese theme font and the intended default size', () => {
-    for (const [name, size, ea] of [
-      ['blank-ko.docx', '20', '맑은 고딕'],
-      ['blank-default.docx', '22', ''],
+    for (const [name, size, latin, ea] of [
+      ['blank-ko.docx', '20', '나눔고딕', '나눔고딕'],
+      ['blank-default.docx', '22', 'Calibri', ''],
     ] as const) {
       const files = read(name);
       const theme = files['word/theme/theme1.xml'];
       const styles = files['word/styles.xml'];
       expect(theme).not.toContain('等线');
-      expect(theme).toContain('<a:minorFont><a:latin typeface="Calibri"></a:latin><a:ea typeface="' + ea + '">');
+      expect(theme).toContain('<a:minorFont><a:latin typeface="' + latin + '"></a:latin><a:ea typeface="' + ea + '">');
       expect(styles).toContain(`<w:sz w:val="${size}" />`);
       expect(styles).not.toMatch(/<w:docDefaults>.*zh-CN.*<\/w:docDefaults>/s);
       expect(files['docProps/core.xml']).not.toContain('lastModifiedBy');
     }
   });
 
-  it('give presentations Calibri theme fonts and the visitor language instead of DengXian and zh-CN', () => {
-    for (const [name, lang, ea] of [
-      ['blank-ko.pptx', 'ko-KR', '맑은 고딕'],
-      ['blank-default.pptx', 'en-US', ''],
+  it('give presentations language theme fonts and the visitor language instead of DengXian and zh-CN', () => {
+    for (const [name, lang, major, minor, ea] of [
+      ['blank-ko.pptx', 'ko-KR', '나눔고딕', '나눔고딕', '나눔고딕'],
+      ['blank-default.pptx', 'en-US', 'Calibri Light', 'Calibri', ''],
     ] as const) {
       const files = read(name);
       const theme = files['ppt/theme/theme1.xml'];
-      expect(theme).toContain('<a:majorFont><a:latin typeface="Calibri Light"></a:latin><a:ea typeface="' + ea + '">');
-      expect(theme).toContain('<a:minorFont><a:latin typeface="Calibri"></a:latin><a:ea typeface="' + ea + '">');
+      expect(theme).toContain('<a:majorFont><a:latin typeface="' + major + '"></a:latin><a:ea typeface="' + ea + '">');
+      expect(theme).toContain('<a:minorFont><a:latin typeface="' + minor + '"></a:latin><a:ea typeface="' + ea + '">');
       for (const [path, xml] of Object.entries(files)) {
         expect(xml, path).not.toContain('等线');
         expect(xml, path).not.toContain('zh-CN');
@@ -96,5 +99,12 @@ describe('shipped templates', () => {
       expect(files['ppt/presentation.xml']).toContain(`lang="${lang}"`);
       expect(files['docProps/core.xml']).not.toContain('lastModifiedBy');
     }
+  });
+
+  it('give Korean workbooks NanumGothic 11 pt', () => {
+    const files = read('blank-ko.xlsx');
+    expect(files['xl/styles.xml']).toContain('<name val="나눔고딕"/>');
+    expect(files['xl/theme/theme1.xml']).toMatch(/<a:minorFont>\s*<a:latin typeface="나눔고딕"/);
+    expect(files['xl/workbook.xml']).toContain('<sheet ');
   });
 });
