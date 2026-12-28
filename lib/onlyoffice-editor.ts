@@ -210,7 +210,8 @@ function createPersonalEditorInstance(config: {
         // RUNNERS: an embedded editor sits under the host page's own header, which already shows the
         // file name and the save/close buttons. The vendor's separate title row repeated the file
         // name in a second coloured band; compactHeader folds its save/print/undo into the tab row.
-        ...(isEmbedMode() ? { compactHeader: true } : {}),
+        // The host header also shows the name, so the tab row does not repeat it.
+        ...(isEmbedMode() ? { compactHeader: true, toolbarHideFileName: true } : {}),
         ...(isCompactViewport() ? compactViewportCustomization() : {}),
         features: {
           featuresTips: false,

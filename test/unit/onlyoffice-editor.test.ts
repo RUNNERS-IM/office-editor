@@ -417,6 +417,7 @@ describe('onlyoffice-editor', () => {
         const config = await createAndGetConfig({ fileName: 'test.docx', fileType: 'docx' });
         expect(config.editorConfig.customization.goback).toBeUndefined();
         expect(config.editorConfig.customization.compactHeader).toBe(true);
+        expect(config.editorConfig.customization.toolbarHideFileName).toBe(true);
       } finally {
         history.replaceState(null, '', previousUrl);
       }
