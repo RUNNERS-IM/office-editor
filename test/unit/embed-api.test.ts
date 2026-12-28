@@ -123,7 +123,7 @@ describe('embed-api', () => {
       window.dispatchEvent(new CustomEvent('document:content-ready', { detail: { kind } }));
     }
     const readyMessages = postMessageSpy.mock.calls.filter(
-      ([message]) => (message as PostedMessage).type === 'document:content-ready',
+      ([message]: unknown[]) => (message as PostedMessage).type === 'document:content-ready',
     );
     expect(readyMessages).toEqual(
       ['excel', 'excel', 'ppt'].map((kind) => [

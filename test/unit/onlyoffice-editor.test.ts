@@ -406,6 +406,7 @@ describe('onlyoffice-editor', () => {
           blank: false,
           text: expect.any(String),
         });
+        expect(config.editorConfig.customization.compactHeader).toBeUndefined();
       },
     );
 
@@ -415,6 +416,7 @@ describe('onlyoffice-editor', () => {
       try {
         const config = await createAndGetConfig({ fileName: 'test.docx', fileType: 'docx' });
         expect(config.editorConfig.customization.goback).toBeUndefined();
+        expect(config.editorConfig.customization.compactHeader).toBe(true);
       } finally {
         history.replaceState(null, '', previousUrl);
       }
