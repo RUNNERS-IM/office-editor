@@ -657,7 +657,7 @@ describe('onlyoffice-editor', () => {
     it('defaults the interface theme to classic Office light', async () => {
       window.localStorage.removeItem('ui-theme-id');
       const config = await createAndGetConfig({ fileName: 'a.docx', fileType: 'docx' });
-      expect(config.editorConfig.customization.uiTheme).toBe('theme-white');
+      expect(config.editorConfig.customization.uiTheme).toBe('theme-classic-light');
     });
 
     it('keeps a theme the user already picked inside the editor', async () => {

@@ -7,7 +7,7 @@ import {
   resolveEditorUiTheme,
 } from '../../lib/editor-theme';
 
-const LIGHT = 'theme-white';
+const LIGHT = 'theme-classic-light';
 const html = document.documentElement;
 
 afterEach(() => {
