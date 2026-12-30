@@ -29,6 +29,16 @@ export function injectLocalChromeCss(doc: Document): void {
       // phone and clipped the zoom-in button. Side-by-side pages cannot fit
       // on a phone anyway, so its toggle is the one to drop.
       '  #status-btn-multiple-pages { display: none !important; }',
+      // RUNNERS: the status bar still measured 450 px (theme-white) / 412 px
+      // (theme-dark) on a 390 px phone, so the zoom label and zoom-in button
+      // were cut off. Word count and the review-display switch are the least
+      // needed there; dropping both brings it to about 344 px.
+      '  #slot-status-btn-info, #btn-doc-review { display: none !important; }',
+      // RUNNERS: on a 390 px phone the five visible tabs barely fit their
+      // strip (dark: 235 px in 234 px; theme-white with 13 px captions: 245 px
+      // in 219 px, where the vendor's scroll arrows cut "Layout" in half).
+      // Narrower side padding leaves room in every theme.
+      '  .toolbar .tabs > ul > li > a { padding-left: 8px !important; padding-right: 8px !important; }',
       '}',
     ].join('\n');
     (doc.head || doc.documentElement).appendChild(style);
