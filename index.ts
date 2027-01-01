@@ -265,7 +265,9 @@ if ('serviceWorker' in navigator) {
   // which waiting worker is a new build of ours.
   const ownScriptURLPromise = getAppWorkerScriptURL();
 
-  window.addEventListener('load', () => {
+  // RUNNERS: load 가 이미 지났으면 바로 등록한다. 앞에서 불러오는 모듈이 늦게 끝나면 load 가 먼저 지나가
+  // runners.im 에 끼워 띄운 편집기가 서비스 워커를 한 번도 등록하지 않아, 열 때마다 편집기 전체를 다시 받았다(2027-01-01 실측).
+  const registerWorker = () => {
     ownScriptURLPromise
       .then((ownScriptURL) =>
         navigator.serviceWorker.register(ownScriptURL).then((registration) => {
@@ -310,7 +312,9 @@ if ('serviceWorker' in navigator) {
       .catch((registrationError) => {
         console.log('SW registration failed: ', registrationError);
       });
-  });
+  };
+  if (document.readyState === 'complete') registerWorker();
+  else window.addEventListener('load', registerWorker, { once: true });
 }
 
 // Initialize PWA install component — built with the ranui builder (ecosystem
